@@ -1,0 +1,218 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =====================================================================
+    // Funciones de Ayuda (Helpers)
+    // =====================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Correos con privilegios de emergencia/administración total
+    function isAdminEmail() {
+      return request.auth.token.email == 'jelsongalo9@gmail.com' || 
+             request.auth.token.email == 'hnosgalosps@gmail.com';
+    }
+
+    function isOwnerRole() {
+      return isAdminEmail() || exists(/databases/$(database)/documents/roles_owner/$(request.auth.uid));
+    }
+
+    function isManagerRole() {
+      return exists(/databases/$(database)/documents/roles_manager/$(request.auth.uid));
+    }
+
+    function isSellerRole() {
+      return exists(/databases/$(database)/documents/roles_seller/$(request.auth.uid));
+    }
+
+    function isManagerOrOwner() {
+      return isSignedIn() && (isManagerRole() || isOwnerRole());
+    }
+    
+    // Obtiene los datos del perfil del usuario actual (seguro si no existe)
+    function getUserData() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(userPath) ? get(userPath).data : {};
+    }
+    
+    // Verifica si el usuario pertenece a una sucursal específica
+    function isAssignedToBranch(branchId) {
+      return isOwnerRole() || getUserData().assignedBranchId == branchId;
+    }
+
+    // =====================================================================
+    // Reglas para Grupo de Colecciones (Consultas Globales)
+    // =====================================================================
+    
+    // Permite listar créditos de todos los clientes (Público para lista de deudores)
+    match /{path=**}/credit_records/{creditId} {
+      allow read: if true;
+    }
+
+    // =====================================================================
+    // Reglas por Colección Específica
+    // =====================================================================
+    
+    // Sucursales: Solo dueños gestionan, todos los empleados leen
+    match /branches/{branchId} {
+      allow read: if isSignedIn();
+      allow write: if isOwnerRole();
+    }
+
+    // Terminales de Caja (Cajas Físicas)
+    match /cash_registers/{registerId} {
+      allow read: if isSignedIn();
+      allow write: if isManagerOrOwner();
+    }
+    
+    // Categorías: Gestión por gerencia/dueños
+    match /product_categories/{productCategoryId} {
+      allow read: if isSignedIn();
+      allow write: if isManagerOrOwner();
+    }
+
+    // Perfiles de Usuario: Solo el dueño gestiona a otros, el usuario lee su propio perfil
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isManagerOrOwner();
+      allow list: if isManagerOrOwner();
+      allow create: if isOwner(userId) || isOwnerRole();
+      allow update: if isOwner(userId) || isOwnerRole();
+      allow delete: if isOwnerRole();
+      
+      // Pagos de salario dentro del usuario
+      match /payment_records/{paymentRecordId} {
+        allow read: if isOwner(userId) || isManagerOrOwner();
+        allow write: if isOwnerRole();
+      }
+    }
+
+    // Productos: Lectura para todos, gestión para gerencia
+    match /product_items/{productItemId} {
+      allow read: if isSignedIn();
+      allow create: if isManagerOrOwner();
+      allow update: if isManagerOrOwner() || isSellerRole(); 
+      allow delete: if isOwnerRole();
+    }
+
+    // Lotes de Inventario: Igual que productos
+    match /inventory_lotes/{inventoryLoteId} {
+      allow read: if isSignedIn();
+      allow create, update: if isManagerOrOwner();
+      allow delete: if isOwnerRole();
+    }
+    
+    // Ventas: Solo empleados pueden crear, solo gerencia puede anular
+    match /sale_records/{saleRecordId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isManagerOrOwner();
+    }
+
+    // Cotizaciones: Empleados pueden crear y leer para presupuestos y rescates
+    match /quotations/{quotationId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isManagerOrOwner();
+    }
+
+    // Flujo de Caja: Crítico para contabilidad
+    match /cash_flow_records/{recordId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isManagerOrOwner();
+    }
+    
+    // Sesiones de Caja (Apertura/Cierre)
+    match /cash_opening_records/{recordId} {
+      allow read, create: if isSignedIn();
+      allow update: if isManagerOrOwner() || (isSignedIn() && resource.data.openedByUserId == request.auth.uid);
+      allow delete: if isManagerOrOwner();
+    }
+
+    match /cash_closing_records/{recordId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isOwnerRole();
+    }
+
+    // Clientes y Créditos (Lectura pública para página de deudores)
+    match /customer_profiles/{customerId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+
+      match /credit_records/{creditId} {
+        allow read: if true;
+        allow write: if isSignedIn();
+      }
+    }
+
+    // Proveedores: Solo gerencia
+    match /suppliers/{supplierId} {
+      allow read, write: if isManagerOrOwner();
+    }
+
+    // Deudas de la empresa (Lo que nosotros debemos)
+    match /company_debts/{debtId} {
+      allow read: if isSignedIn();
+      allow write: if isManagerOrOwner();
+    }
+
+    // Auditorías de Inventario
+    match /inventory_audits/{auditId} {
+        allow read: if isSignedIn();
+        allow write: if isManagerOrOwner();
+    }
+
+    // Otros
+    match /general_notes/{noteId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if isOwnerRole() || resource.data.authorId == request.auth.uid;
+    }
+    
+    match /calendar_events/{eventId} {
+      allow read, create, update: if isSignedIn();
+      allow delete: if isManagerOrOwner();
+    }
+
+    match /missing_product_requests/{requestId} {
+      allow read, create: if isSignedIn();
+      allow delete: if isManagerOrOwner();
+    }
+
+    match /return_records/{returnId} {
+      allow read, create: if isManagerOrOwner();
+      allow update, delete: if isOwnerRole();
+    }
+
+    // Configuración Pública
+    match /public_config/bootstrap {
+      allow read: if true;
+    }
+
+    // =====================================================================
+    // Roles (Documentos de Control)
+    // =====================================================================
+
+    match /roles_owner/{userId} {
+        allow get: if isSignedIn();
+        allow write: if isOwnerRole();
+    }
+
+    match /roles_manager/{userId} {
+        allow get: if isSignedIn();
+        allow write: if isOwnerRole();
+    }
+
+    match /roles_seller/{userId} {
+        allow get: if isSignedIn();
+        allow write: if isManagerOrOwner();
+    }
+  }
+}
