@@ -5,7 +5,7 @@ import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
-  title: "Galo's Corp Management",
+  title: "Pulpería Yorleny",
   description: 'Inventory and business management application.',
 };
 
