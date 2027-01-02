@@ -82,11 +82,11 @@ export default function DebtorsPublicPage() {
             <div className="bg-primary text-primary-foreground py-10 px-6 shadow-lg mb-8">
                 <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-center gap-6">
                     <div className="bg-white p-2 rounded-lg shadow-inner">
-                        <Image src="/logo.png" alt="Galo's Corp Logo" width={80} height={80} className="rounded" />
+                        <Image src="/logo.png" alt="Pulpería Yorleny Logo" width={80} height={80} className="rounded" />
                     </div>
                     <div>
                         <h1 className="text-3xl font-headline font-bold">Portal de Transparencia Crediticia</h1>
-                        <p className="text-primary-foreground/80 font-sans">Galo's Corporation S.A. - Teupasenti, El Paraíso</p>
+                        <p className="text-primary-foreground/80 font-sans">Pulpería Yorleny - Teupasenti, El Paraíso</p>
                     </div>
                 </div>
             </div>
@@ -153,7 +153,7 @@ export default function DebtorsPublicPage() {
                                     <div className="mt-4 pt-4 border-t border-green-200 text-center py-4">
                                         <CheckCircle2 className="h-10 w-10 text-green-600 mx-auto mb-2" />
                                         <p className="font-bold text-green-700 text-lg">¡Usted se encuentra al día con sus pagos!</p>
-                                        <p className="text-sm text-green-600">Gracias por ser un cliente responsable y preferir a Galo's Corp.</p>
+                                        <p className="text-sm text-green-600">Gracias por ser un cliente responsable y preferir a Pulpería Yorleny.</p>
                                     </div>
                                 )}
                             </div>

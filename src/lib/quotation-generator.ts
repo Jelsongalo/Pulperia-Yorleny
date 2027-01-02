@@ -38,7 +38,7 @@ export const generateQuotationDataUrl = async (
 
   doc.setFontSize(14);
   doc.setTextColor(0, 0, 0);
-  doc.text("Galo's Corp S.A.", pageCenter, y, { align: 'center' });
+  doc.text("Pulpería Yorleny", pageCenter, y, { align: 'center' });
   y += 6;
 
   doc.setFontSize(10);

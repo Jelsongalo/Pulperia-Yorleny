@@ -100,7 +100,7 @@ export function MissingProductsReport() {
             
             doc.setFontSize(12);
             doc.setFont('helvetica', 'normal');
-            doc.text(`Galo's Corp S.A.`, pageCenter, y, { align: 'center' });
+            doc.text(`Pulpería Yorleny`, pageCenter, y, { align: 'center' });
             y += 6;
             doc.text(`Fecha de Generación: ${new Date().toLocaleString('es-HN')}`, pageCenter, y, { align: 'center' });
             y += 10;

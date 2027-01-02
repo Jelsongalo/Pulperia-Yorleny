@@ -140,7 +140,7 @@ export default function LoginPage() {
             <div className="flex justify-center">
               <Image
                 src="/logo.png"
-                alt="Galo's Corp Logo"
+                alt="Pulpería Yorleny Logo"
                 width={80}
                 height={80}
               />

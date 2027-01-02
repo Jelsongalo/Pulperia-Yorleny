@@ -155,7 +155,7 @@ export function GenerateReportForm() {
       // Header
       doc.setFontSize(18);
       doc.setFont('helvetica', 'bold');
-      doc.text("Reporte de Gestión - Galo's Corp S.A.", 14, y);
+      doc.text("Reporte de Gestión - Pulpería Yorleny", 14, y);
       y += 10;
       
       doc.setFontSize(12);

@@ -290,7 +290,7 @@ export default function DashboardLayout({ children }: PropsWithChildren) {
   }, [isOwner, isManager, isLoading]);
   
   if (isLoading || !user) {
-    return <div className="flex h-screen items-center justify-center font-headline text-primary text-xl animate-pulse">Iniciando Galo's Corp...</div>;
+    return <div className="flex h-screen items-center justify-center font-headline text-primary text-xl animate-pulse">Iniciando Pulpería Yorleny...</div>;
   }
   
   const handleLogout = async () => {
