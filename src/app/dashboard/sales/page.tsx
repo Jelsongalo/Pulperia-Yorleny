@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
@@ -975,10 +974,10 @@ export default function SalesPage() {
   }
 
   return (
-    <div className="space-y-3 font-mono text-xs">
+    <div className="flex flex-col gap-3 h-[calc(100vh-100px)] min-h-0 font-mono text-xs overflow-hidden">
         {/* Encabezado POS */}
-        <div className="flex flex-wrap items-center justify-between bg-muted/40 p-2.5 rounded-md border border-border divide-x divide-border">
-            <div className="flex items-center gap-3 pr-4">
+        <div className="flex-none flex flex-wrap items-center justify-between bg-muted/40 p-2 rounded-md border border-border shadow-sm">
+            <div className="flex items-center gap-3">
                 <Monitor className="h-5 w-5 text-primary" />
                 <span className="font-bold text-sm tracking-wider uppercase">{registers?.find(r => r.id === activeRegisterId)?.name}</span>
                 {activeSession ? (
@@ -992,7 +991,7 @@ export default function SalesPage() {
                     </div>
                 )}
             </div>
-            <div className="flex items-center gap-3 pl-4">
+            <div className="flex items-center gap-3">
                 {activeSession && (
                     <div 
                         onClick={() => setIsMovementsSheetOpen(true)}
@@ -1006,23 +1005,23 @@ export default function SalesPage() {
             </div>
         </div>
 
-        {/* Panel Principal */}
-        <div className="flex flex-col lg:flex-row border border-border rounded-lg shadow-sm bg-border gap-[1px] overflow-hidden min-h-[650px]">
+        {/* Panel Principal Flexible */}
+        <div className="flex-1 flex flex-col lg:flex-row border border-border rounded-lg shadow-sm bg-border gap-[1px] min-h-0">
             
             {/* COLUMNA IZQUIERDA (Escáner, Grilla y Cliente) */}
             <div className={cn(
-                "bg-background flex flex-col divide-y divide-border transition-all duration-300 ease-in-out",
-                isSidebarCollapsed ? "flex-1" : "lg:w-2/3"
+                "bg-background flex flex-col divide-y divide-border transition-all duration-300 ease-in-out min-h-0",
+                isSidebarCollapsed ? "flex-1" : "lg:w-[70%]"
             )}>
                 
                 {/* 1. SECCIÓN ESCÁNER */}
-                <div className="p-2.5 bg-muted/20 flex flex-col sm:flex-row items-center gap-3">
+                <div className="flex-none p-2 bg-muted/20 flex flex-col sm:flex-row items-center gap-3">
                     <div className="relative flex-1 w-full">
                         <Barcode className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                         <Input 
                             ref={barcodeInputRef} 
                             placeholder="Escanee código de producto o cotización..." 
-                            className="pl-10 h-10 text-sm font-mono border-border bg-background" 
+                            className="pl-10 h-10 text-sm font-mono border-border bg-background focus:ring-primary" 
                             value={barcode} 
                             onChange={(e) => setBarcode(e.target.value)} 
                             onKeyDown={(e) => {
@@ -1042,8 +1041,8 @@ export default function SalesPage() {
                 </div>
 
                 {/* 2. GRILLA TIPO TABLA DEFINIDA (AG GRID POS) */}
-                <div className="flex-1 bg-background flex flex-col min-h-[400px]">
-                    <div className="ag-theme-quartz w-full flex-1 font-sans" style={{ height: '100%' }}>
+                <div className="flex-1 bg-background flex flex-col min-h-0 relative">
+                    <div className="ag-theme-quartz w-full flex-1 font-sans" style={{ height: '100%', width: '100%' }}>
                       <AgGridReact
                         rowData={gridData}
                         columnDefs={salesGridColumnDefs}
@@ -1082,6 +1081,7 @@ export default function SalesPage() {
                         }}
                         onGridReady={(params: GridReadyEvent) => {
                           gridApiRef.current = params.api;
+                          params.api.sizeColumnsToFit();
                         }}
                         onCellValueChanged={handleSalesGridCellChanged}
                         getRowId={params => params.data.id}
@@ -1095,69 +1095,64 @@ export default function SalesPage() {
 
                     {/* Barra Inferior Informativa de Atajos de Teclado */}
                     {!isSidebarCollapsed && (
-                        <div className="bg-amber-50/50 border-t border-border px-3 py-1.5 flex flex-wrap items-center justify-between text-[11px] font-sans text-amber-900/80 select-none">
+                        <div className="flex-none bg-amber-50/50 border-t border-border px-3 py-1 flex flex-wrap items-center justify-between text-[10px] font-sans text-amber-900/80 select-none">
                             <div className="flex items-center gap-4">
                             <span className="flex items-center gap-1 font-semibold">
                                 Navegación:
-                                <span className="inline-flex gap-0.5 bg-background border border-amber-200 rounded px-1 text-[10px]">
-                                <ArrowUp className="h-3 w-3 inline" />
-                                <ArrowDown className="h-3 w-3 inline" />
-                                <ArrowLeft className="h-3 w-3 inline" />
-                                <ArrowRight className="h-3 w-3 inline" />
+                                <span className="inline-flex gap-0.5 bg-background border border-amber-200 rounded px-1 text-[9px]">
+                                <ArrowUp className="h-2.5 w-2.5 inline" />
+                                <ArrowDown className="h-2.5 w-2.5 inline" />
                                 </span>
                             </span>
                             <span className="flex items-center gap-1">
-                                Editar celda: <kbd className="bg-background border border-amber-200 rounded px-1 font-mono text-[10px] shadow-xs">Enter</kbd>
+                                Editar: <kbd className="bg-background border border-amber-200 rounded px-1 font-mono text-[9px]">Enter</kbd>
                             </span>
                             </div>
                             <div className="flex items-center gap-3">
                             <span className="flex items-center gap-1">
-                                Siguiente: <kbd className="bg-background border border-amber-200 rounded px-1 font-mono text-[10px] shadow-xs">Tab</kbd>
+                                Siguiente: <kbd className="bg-background border border-amber-200 rounded px-1 font-mono text-[9px]">Tab</kbd>
                             </span>
                             </div>
                         </div>
                     )}
                 </div>
 
-                {/* 3. PERFIL DE CLIENTE Y NOTAS (Oculto si colapsado para ocupar todo el espacio) */}
+                {/* 3. PERFIL DE CLIENTE (Oculto si colapsado para ocupar todo el espacio) */}
                 {selectedCustomer && !isSidebarCollapsed && (
-                    <div className="p-3 bg-muted/10 divide-y divide-border space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
-                            <div className="flex items-center gap-2 font-bold font-sans text-sm text-primary">
-                                <UserCheck className="h-4 w-4" />
-                                <span>CLIENTE: {selectedCustomer.fullName}</span>
+                    <div className="flex-none p-2.5 bg-muted/10 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 font-bold font-sans text-xs text-primary">
+                                <UserCheck className="h-3.5 w-3.5" />
+                                <span className="truncate">CLIENTE: {selectedCustomer.fullName}</span>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Badge variant="outline" className={`px-2 py-0.5 text-[10px] font-bold ${customerRating.color}`}>{customerRating.level}</Badge>
-                                {selectedCustomer.isWholesaler && <Badge variant="secondary" className="bg-primary/20 text-primary border-primary/30 text-[10px]">MAYORISTA</Badge>}
+                            <div className="flex items-center gap-2">
+                                <Badge variant="outline" className={`px-2 py-0 text-[9px] font-bold ${customerRating.color}`}>{customerRating.level}</Badge>
+                                {selectedCustomer.isWholesaler && <Badge variant="secondary" className="bg-primary/20 text-primary border-primary/30 text-[9px]">MAYORISTA</Badge>}
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3">
-                            <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
                                 {isDelinquent && (
-                                    <div className="bg-destructive/10 text-destructive p-2 rounded border border-destructive/20 text-[10px] font-bold animate-pulse flex items-center gap-2 uppercase">
-                                        <AlertTriangle className="h-3 w-3" /> Mora Activa: {maxMoraDays} días
+                                    <div className="bg-destructive/10 text-destructive p-1 rounded border border-destructive/20 text-[9px] font-bold animate-pulse flex items-center gap-1 uppercase">
+                                        <AlertTriangle className="h-3 w-3" /> Mora: {maxMoraDays} días
                                     </div>
                                 )}
-                                <div className="p-2 bg-background rounded border border-border">
-                                    <p className="text-[10px] text-muted-foreground uppercase font-bold">Deuda Actual</p>
-                                    <p className={`text-xl font-bold ${totalDebt > 0 ? 'text-destructive' : 'text-green-600'}`}>{formatCurrency(totalDebt)}</p>
+                                <div className="p-1.5 bg-background rounded border border-border flex justify-between items-center">
+                                    <span className="text-[9px] text-muted-foreground uppercase font-bold">Deuda:</span>
+                                    <span className={cn("font-bold", totalDebt > 0 ? "text-destructive" : "text-green-600")}>{formatCurrency(totalDebt)}</span>
                                 </div>
                             </div>
-                            <div className="space-y-2">
-                                <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1"><MessageSquare className="h-3 w-3" /> Notas Rápidas</p>
-                                <div className="flex gap-2">
-                                  <Textarea 
-                                    placeholder="Anotación..." 
-                                    className="text-xs h-10 min-h-[30px] resize-none border-border bg-background"
+                            <div className="flex gap-1.5">
+                                <Textarea 
+                                    placeholder="Anotar en perfil..." 
+                                    className="text-[10px] h-8 min-h-[32px] py-1 resize-none border-border bg-background"
                                     value={newNoteText}
                                     onChange={(e) => setNewNoteText(e.target.value)}
-                                  />
-                                  <Button size="icon" className="h-10 w-10 shrink-0" onClick={handleAddNote} disabled={!newNoteText.trim() || isNoteSubmitting}>
-                                    {isNoteSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                                  </Button>
-                                </div>
+                                />
+                                <Button size="icon" className="h-8 w-8 shrink-0" onClick={handleAddNote} disabled={!newNoteText.trim() || isNoteSubmitting}>
+                                    {isNoteSubmitting ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -1167,163 +1162,156 @@ export default function SalesPage() {
 
             {/* COLUMNA DERECHA (Panel de Liquidación / Totales) */}
             <div className={cn(
-                "bg-background flex flex-col divide-y divide-border transition-all duration-300 ease-in-out shrink-0",
-                isSidebarCollapsed ? "lg:w-[120px]" : "lg:w-1/3"
+                "bg-background flex flex-col divide-y divide-border transition-all duration-300 ease-in-out shrink-0 overflow-y-auto custom-scrollbar",
+                isSidebarCollapsed ? "lg:w-[100px]" : "lg:w-[30%]"
             )}>
                 
                 {/* Cabecera del Panel */}
-                <div className="p-3 bg-muted/40 flex items-center justify-between border-b border-border">
+                <div className="p-2.5 bg-muted/40 flex items-center justify-between flex-none">
                     {!isSidebarCollapsed && (
-                        <div>
-                            <h3 className="font-sans font-bold text-sm tracking-wide uppercase text-foreground">CÁLCULO Y LIQUIDACIÓN</h3>
-                            <p className="text-[10px] text-muted-foreground leading-none">Cierre de operación</p>
+                        <div className="flex items-center gap-2">
+                            <h3 className="font-sans font-bold text-xs tracking-wide uppercase text-foreground">LIQUIDACIÓN</h3>
+                            <div className="h-4 w-[1px] bg-border" />
+                            <Badge variant="outline" className="text-[8px] border-primary/30 text-primary">PASO FINAL</Badge>
                         </div>
                     )}
                     <Button 
                         variant="ghost" 
                         size="icon" 
-                        className={cn("h-8 w-8 ml-auto", isSidebarCollapsed && "mx-auto")} 
+                        className={cn("h-7 w-7", isSidebarCollapsed ? "mx-auto" : "ml-auto")} 
                         onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                     >
-                        {isSidebarCollapsed ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
+                        {isSidebarCollapsed ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                     </Button>
                 </div>
 
-                {/* SECCIONES COMPLETAS (Solo si expandido) */}
+                {/* CONTENIDO (Solo si expandido) */}
                 {!isSidebarCollapsed ? (
-                    <>
-                        {/* Selección de Cliente */}
-                        <div className="p-3 space-y-1.5 bg-background">
-                            <Label className="text-[11px] uppercase font-bold text-muted-foreground">Cliente</Label>
-                            <CustomerCombobox customers={activeCustomers} value={selectedCustomerId} onChange={setSelectedCustomerId} />
-                        </div>
+                    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+                        <div className="p-3 space-y-4">
+                            {/* Selección de Cliente */}
+                            <div className="space-y-1.5">
+                                <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Identificación Cliente</Label>
+                                <CustomerCombobox customers={activeCustomers} value={selectedCustomerId} onChange={setSelectedCustomerId} />
+                            </div>
 
-                        {/* Canje de Puntos */}
-                        {selectedCustomerWithPoints && (
-                            <div className="p-3 bg-indigo-50/50 space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-1.5">
-                                        <Gem className="h-4 w-4 text-indigo-600" />
-                                        <Label className="text-[10px] font-bold text-indigo-700 uppercase">Canjear Puntos</Label>
+                            {/* Canje de Puntos */}
+                            {selectedCustomerWithPoints && (
+                                <div className="p-2.5 bg-indigo-50/50 rounded-lg border border-indigo-100 space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-1.5">
+                                            <Gem className="h-3.5 w-3.5 text-indigo-600" />
+                                            <Label className="text-[9px] font-bold text-indigo-700 uppercase">Canjear Puntos Galo's</Label>
+                                        </div>
+                                        <Switch checked={usePoints} onCheckedChange={setUsePoints} disabled={!canUsePoints} />
                                     </div>
-                                    <Switch checked={usePoints} onCheckedChange={setUsePoints} disabled={!canUsePoints} />
-                                </div>
-                                <div className="flex justify-between items-center text-[10px]">
-                                    <span className="text-indigo-600">Disp: {formatCurrency(selectedCustomerWithPoints.effectivePoints)}</span>
-                                    {usePoints && <span className="font-bold text-indigo-700">-{formatCurrency(pointsToUseValue)}</span>}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Modo de Pago */}
-                        <div className="p-3 bg-orange-50/30 space-y-2">
-                            <div className="flex items-center gap-1.5">
-                                <HandCoins className="h-4 w-4 text-orange-600" />
-                                <Label className="text-[10px] font-bold text-orange-700 uppercase">Modo de Pago</Label>
-                            </div>
-                            <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as any)} className="flex gap-4 pt-1">
-                                <div className="flex items-center space-x-1.5"><RadioGroupItem value="Contado" id="r1" /><Label htmlFor="r1" className="text-xs">Contado</Label></div>
-                                <div className="flex items-center space-x-1.5"><RadioGroupItem value="Crédito" id="r2" disabled={!canUseCredit} /><Label htmlFor="r2" className={cn("text-xs", !canUseCredit && "opacity-50")}>Crédito</Label></div>
-                            </RadioGroup>
-                            {paymentMethod === 'Crédito' && (
-                                <div className="space-y-1 pt-2 border-t border-orange-200">
-                                    <Label className="text-[10px]">Prima (L)</Label>
-                                    <Input type="number" value={cashDownPayment} onChange={(e) => setCashDownPayment(e.target.value)} className="h-7 text-xs" />
+                                    <div className="flex justify-between items-center text-[10px] font-medium">
+                                        <span className="text-indigo-600">Disponibles: {formatCurrency(selectedCustomerWithPoints.effectivePoints)}</span>
+                                        {usePoints && <span className="font-bold text-indigo-700">-{formatCurrency(pointsToUseValue)}</span>}
+                                    </div>
                                 </div>
                             )}
-                        </div>
 
-                        {/* Desglose de Totales */}
-                        <div className="p-3 space-y-1.5 bg-background divide-y divide-border">
-                            <div className="flex justify-between text-xs pb-1"><span className="text-muted-foreground">Subtotal:</span><span className="font-bold">{formatCurrency(subtotal)}</span></div>
-                            <div className="flex justify-between text-xs py-1 text-destructive"><span>Descuentos:</span><span>- {formatCurrency(totalDiscount)}</span></div>
-                            {usePoints && <div className="flex justify-between text-xs py-1 text-indigo-600"><span>Puntos:</span><span>- {formatCurrency(pointsToUseValue)}</span></div>}
-                            <div className="flex justify-between text-base font-bold pt-2 text-primary"><span>Total:</span><span>{formatCurrency(finalTotal)}</span></div>
+                            {/* Modo de Pago */}
+                            <div className="p-2.5 bg-orange-50/30 rounded-lg border border-orange-100 space-y-2">
+                                <div className="flex items-center gap-1.5">
+                                    <HandCoins className="h-3.5 w-3.5 text-orange-600" />
+                                    <Label className="text-[9px] font-bold text-orange-700 uppercase">Condición de Pago</Label>
+                                </div>
+                                <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as any)} className="flex gap-4 pt-1">
+                                    <div className="flex items-center space-x-1.5"><RadioGroupItem value="Contado" id="r1" /><Label htmlFor="r1" className="text-xs cursor-pointer">Contado</Label></div>
+                                    <div className="flex items-center space-x-1.5"><RadioGroupItem value="Crédito" id="r2" disabled={!canUseCredit} /><Label htmlFor="r2" className={cn("text-xs cursor-pointer", !canUseCredit && "opacity-50")}>Crédito</Label></div>
+                                </RadioGroup>
+                                {paymentMethod === 'Crédito' && (
+                                    <div className="space-y-1.5 pt-2 border-t border-orange-200/50">
+                                        <div className="flex items-center justify-between">
+                                            <Label className="text-[9px] uppercase text-orange-800">Prima en Efectivo (L)</Label>
+                                            <span className="text-[8px] text-orange-600 font-bold">Opcional</span>
+                                        </div>
+                                        <Input type="number" value={cashDownPayment} onChange={(e) => setCashDownPayment(e.target.value)} className="h-8 text-xs bg-white/50" />
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Desglose Financiero */}
+                            <div className="space-y-2 py-2">
+                                <div className="flex justify-between text-xs"><span className="text-muted-foreground">Subtotal Bruto:</span><span className="font-bold">{formatCurrency(subtotal)}</span></div>
+                                <div className="flex justify-between text-xs text-destructive"><span>Descuentos Aplicados:</span><span>- {formatCurrency(totalDiscount)}</span></div>
+                                {usePoints && <div className="flex justify-between text-xs text-indigo-600"><span>Canje de Puntos:</span><span>- {formatCurrency(pointsToUseValue)}</span></div>}
+                                <Separator className="my-1" />
+                                <div className="flex justify-between items-center py-1">
+                                    <span className="text-sm font-bold uppercase tracking-tight">Total Neto</span>
+                                    <span className="text-2xl font-black text-primary">{formatCurrency(finalTotal)}</span>
+                                </div>
+                            </div>
                         </div>
-                    </>
+                    </div>
                 ) : (
-                    /* MODO COMPACTO (Aprovechamiento de Espacio) */
+                    /* MODO COMPACTO (Para liberar espacio lateral) */
                     <div className="flex-1 flex flex-col divide-y divide-border/30 bg-primary/5">
-                        <div className="p-2 text-center w-full bg-background/50 border-b">
-                            <p className="text-[8px] font-bold uppercase text-muted-foreground">Total Neto</p>
+                        <div className="p-2.5 text-center w-full bg-background/50 border-b">
+                            <p className="text-[8px] font-bold uppercase text-muted-foreground mb-0.5">NETO</p>
                             <p className="text-sm font-black text-primary leading-tight">{formatCurrency(finalTotal).replace('L ', 'L')}</p>
                         </div>
                         
-                        {/* Bloques de Información de Cobro Proporcional */}
-                        {paymentMethod === 'Contado' && (
+                        {paymentMethod === 'Contado' ? (
                             <div className="flex-1 flex flex-col divide-y divide-border/30">
                                 <div className="flex-1 flex flex-col items-center justify-center p-2 text-center">
-                                    <p className="text-[9px] font-bold uppercase text-muted-foreground mb-1">Recibido</p>
-                                    <p className="text-sm font-bold font-mono">
-                                        {amountReceived ? `L ${Number(amountReceived).toFixed(0)}` : 'L 0'}
+                                    <p className="text-[8px] font-bold uppercase text-muted-foreground mb-1">RECIBÍ</p>
+                                    <p className="text-xs font-bold font-mono">
+                                        {amountReceived ? `L${Number(amountReceived).toFixed(0)}` : 'L0'}
                                     </p>
                                 </div>
                                 <div className="flex-1 flex flex-col items-center justify-center p-2 text-center bg-green-500/10">
-                                    <p className="text-[9px] font-bold uppercase text-green-700 mb-1">Cambio</p>
-                                    <p className="text-base font-black font-mono text-green-600 leading-none">
-                                        {change > 0 ? `L ${change.toFixed(0)}` : 'L 0'}
+                                    <p className="text-[8px] font-bold uppercase text-green-700 mb-1">CAMBIO</p>
+                                    <p className="text-sm font-black font-mono text-green-600 leading-none">
+                                        {change > 0 ? `L${change.toFixed(0)}` : 'L0'}
                                     </p>
                                 </div>
                             </div>
-                        )}
-                        
-                        {paymentMethod === 'Crédito' && (
-                            <div className="flex-1 flex items-center justify-center p-2">
-                                <Badge variant="outline" className="text-[8px] py-0.5 bg-orange-50 border-orange-200 text-orange-700 font-bold uppercase">A CRÉDITO</Badge>
-                            </div>
-                        )}
-
-                        {(totalDiscount > 0 || usePoints) && (
-                            <div className="p-2 space-y-1">
-                                {totalDiscount > 0 && (
-                                    <div className="flex justify-between items-center text-[8px] font-bold text-destructive">
-                                        <span>DESC:</span>
-                                        <span>-{totalDiscount.toFixed(0)}</span>
-                                    </div>
-                                )}
-                                {usePoints && (
-                                     <div className="flex justify-between items-center text-[8px] font-bold text-indigo-600">
-                                        <span>PTS:</span>
-                                        <span>-{pointsToUseValue.toFixed(0)}</span>
-                                    </div>
-                                )}
+                        ) : (
+                            <div className="flex-1 flex items-center justify-center p-2 text-center">
+                                <Badge variant="outline" className="text-[8px] py-1 bg-orange-50 border-orange-200 text-orange-700 font-bold uppercase leading-tight">VENTA A CRÉDITO</Badge>
                             </div>
                         )}
                     </div>
                 )}
 
                 {/* SECCIÓN DE ACCIÓN (Siempre visible abajo) */}
-                <div className={cn("bg-background mt-auto", isSidebarCollapsed ? "p-2 space-y-2" : "p-3 space-y-3")}>
+                <div className={cn("bg-background mt-auto flex-none border-t border-border", isSidebarCollapsed ? "p-2" : "p-4 space-y-4")}>
                     
                     {paymentMethod === 'Contado' && (
-                        <div className="space-y-1.5">
-                            {!isSidebarCollapsed && <Label className="text-[11px] uppercase font-bold text-muted-foreground">Efectivo Recibido</Label>}
-                            <Input 
-                                type="number" 
-                                step="0.01" 
-                                placeholder={isSidebarCollapsed ? "Recibí" : "L 0.00"}
-                                value={amountReceived} 
-                                onChange={(e) => setAmountReceived(e.target.value)} 
-                                className={cn(
-                                    "font-bold font-mono border-border transition-all",
-                                    isSidebarCollapsed ? "h-10 text-xs text-center p-1" : "h-10 text-base",
-                                    Number(amountReceived) < amountInCash - 0.01 && amountInCash > 0 && 'border-destructive ring-destructive'
-                                )}
-                            />
+                        <div className="space-y-2">
+                            {!isSidebarCollapsed && <Label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Cobro Efectivo</Label>}
+                            <div className="relative">
+                                <span className={cn("absolute left-2.5 top-1/2 -translate-y-1/2 font-bold text-muted-foreground", isSidebarCollapsed && "hidden")}>L</span>
+                                <Input 
+                                    type="number" 
+                                    step="0.01" 
+                                    placeholder={isSidebarCollapsed ? "RECIBÍ" : "0.00"}
+                                    value={amountReceived} 
+                                    onChange={(e) => setAmountReceived(e.target.value)} 
+                                    className={cn(
+                                        "font-black font-mono border-border transition-all focus:ring-primary h-10",
+                                        isSidebarCollapsed ? "text-[10px] text-center p-1" : "pl-6 text-xl",
+                                        amountInCash > 0 && (Number(amountReceived) < amountInCash - 0.01) && 'border-destructive ring-destructive'
+                                    )}
+                                />
+                            </div>
                             {!isSidebarCollapsed && amountInCash > 0 && (
-                                <div className="flex justify-between items-center text-lg font-bold text-green-600 bg-green-50 p-2.5 rounded border border-green-200">
-                                    <span>Cambio:</span>
+                                <div className="flex justify-between items-center text-lg font-bold text-green-600 bg-green-50 p-2.5 rounded-lg border border-green-200">
+                                    <span className="text-xs uppercase tracking-wide">Cambio para cliente:</span>
                                     <span>{formatCurrency(change)}</span>
                                 </div>
                             )}
                         </div>
                     )}
 
-                    <div className="space-y-2">
+                    <div className="flex flex-col gap-2">
                         <Button 
                             className={cn(
-                                "w-full font-sans font-bold tracking-wider uppercase transition-all shadow-md",
-                                isSidebarCollapsed ? "h-14 text-[10px] leading-tight px-1" : "h-12 text-sm"
+                                "w-full font-sans font-bold tracking-widest uppercase transition-all shadow-md h-12",
+                                isSidebarCollapsed && "text-[9px] px-1"
                             )} 
                             onClick={handleFinalizeSale} 
                             disabled={isVenderDisabled || !activeSession}
@@ -1331,35 +1319,25 @@ export default function SalesPage() {
                             {isSubmitting ? (
                                 <Loader2 className="animate-spin h-5 w-5" />
                             ) : isSidebarCollapsed ? (
-                                <div className="flex flex-col items-center">
-                                    <CornerDownLeft className="h-4 w-4 mb-0.5" />
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <CheckCircle2 className="h-4 w-4" />
                                     VENDER
                                 </div>
-                            ) : "VENDER (FINALIZAR)"}
+                            ) : "FINALIZAR VENTA"}
                         </Button>
                         
-                        {!isSidebarCollapsed ? (
-                            <Button 
-                                variant="outline" 
-                                className="w-full h-10 gap-2 border-border font-sans text-xs" 
-                                onClick={handleGenerateQuotation} 
-                                disabled={cart.length === 0 || isGeneratingQuotation}
-                            >
-                                {isGeneratingQuotation ? <Loader2 className="animate-spin h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
-                                GENERAR COTIZACIÓN
-                            </Button>
-                        ) : (
-                            <Button 
-                                variant="outline" 
-                                size="icon"
-                                title="Cotización"
-                                className="w-full h-10 border-border" 
-                                onClick={handleGenerateQuotation} 
-                                disabled={cart.length === 0 || isGeneratingQuotation}
-                            >
-                                <ClipboardList className="h-4 w-4" />
-                            </Button>
-                        )}
+                        <Button 
+                            variant="outline" 
+                            className={cn(
+                                "w-full gap-2 border-border font-sans text-xs transition-colors hover:bg-muted h-10",
+                                isSidebarCollapsed && "px-1 text-[8px]"
+                            )} 
+                            onClick={handleGenerateQuotation} 
+                            disabled={cart.length === 0 || isGeneratingQuotation}
+                        >
+                            {isGeneratingQuotation ? <Loader2 className="animate-spin h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
+                            {!isSidebarCollapsed && "GENERAR COTIZACIÓN"}
+                        </Button>
                     </div>
                 </div>
 
@@ -1383,4 +1361,8 @@ export default function SalesPage() {
         />
     </div>
   );
+}
+
+function Separator({ className }: { className?: string }) {
+    return <div className={cn("h-[1px] w-full bg-border my-4", className)} />;
 }

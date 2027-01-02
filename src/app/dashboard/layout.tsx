@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   Monitor,
   Menu,
+  ChevronDown,
 } from 'lucide-react';
 import {
   SidebarProvider,
@@ -31,7 +32,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { usePathname, useRouter } from 'next/navigation';
-import { navItems } from '@/lib/data';
+import { topNavItems, sidebarNavItems } from '@/lib/data';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { useEffect, useState, useMemo, createContext, useContext } from 'react';
@@ -44,6 +45,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 const icons: { [key: string]: FC<React.SVGProps<SVGSVGElement>> } = {
   LayoutDashboard,
@@ -163,13 +165,13 @@ function BranchSelector() {
     const { isOwner } = useCurrentDashboardUser();
 
     if (!isOwner) return null;
-    if (isBranchLoading) return <Skeleton className="h-9 w-48" />;
+    if (isBranchLoading) return <Skeleton className="h-9 w-40" />;
 
     return (
         <div className="flex items-center gap-2">
             <Select value={activeBranchId || ''} onValueChange={(v) => { setActiveBranchId(v); setActiveRegisterId(null); }}>
-                <SelectTrigger className="w-[180px] bg-background border-border text-foreground">
-                    <SelectValue placeholder="Seleccionar Sucursal" />
+                <SelectTrigger className="w-[160px] h-8 text-[11px] font-bold uppercase bg-background border-border text-foreground">
+                    <SelectValue placeholder="Sucursal" />
                 </SelectTrigger>
                 <SelectContent>
                     {branches.length > 0 ? (
@@ -276,8 +278,8 @@ export default function DashboardLayout({ children }: PropsWithChildren) {
     }
   }, [user, isLoading, router]);
 
-  const visibleNavItems = useMemo(() => {
-    return navItems.filter(item => {
+  const sidebarVisibleItems = useMemo(() => {
+    return sidebarNavItems.filter(item => {
       if (!item.roles) return true;
       if (isLoading) return false;
       let hasAccess = false;
@@ -288,7 +290,7 @@ export default function DashboardLayout({ children }: PropsWithChildren) {
   }, [isOwner, isManager, isLoading]);
   
   if (isLoading || !user) {
-    return <div className="flex h-screen items-center justify-center">Cargando Pulpería Yorleny...</div>;
+    return <div className="flex h-screen items-center justify-center font-headline text-primary text-xl animate-pulse">Iniciando Galo's Corp...</div>;
   }
   
   const handleLogout = async () => {
@@ -303,21 +305,46 @@ export default function DashboardLayout({ children }: PropsWithChildren) {
   return (
     <CurrentUserContext.Provider value={currentUserContextValue}>
       <BranchProvider>
-        <SidebarProvider>
-        <Sidebar>
+        <SidebarProvider defaultOpen={false}>
+        <Sidebar collapsible="icon" className="border-r border-sidebar-border shadow-2xl">
             <SidebarHeader>
-            <div className="flex items-center gap-3 p-4">
-                <div className="bg-white p-1 rounded-md shadow-sm">
-                    <Image src="/logo.png" alt="Logo" width={28} height={28} className="size-7" />
-                </div>
-                <h1 className="text-xl font-headline font-bold text-primary group-data-[collapsed=icon]:hidden tracking-wider">
-                    PULPERÍA YORLENY
-                </h1>
-            </div>
+              <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:justify-center">
+                  <div className="bg-white p-1 rounded shadow-sm shrink-0">
+                      <Image src="/logo.png" alt="Logo" width={24} height={24} className="size-6" />
+                  </div>
+                  <h1 className="text-sm font-headline font-bold text-primary group-data-[collapsed=icon]:hidden tracking-wider truncate">
+                      Pulpería Yorleny
+                  </h1>
+              </div>
             </SidebarHeader>
             <SidebarContent>
             <SidebarMenu>
-                {visibleNavItems.map((item) => {
+                {/* Mobile Priority Items (Visible only on mobile/sidebar) */}
+                <div className="md:hidden space-y-1 py-2">
+                    <p className="text-[10px] font-black text-sidebar-foreground/30 uppercase tracking-[0.2em] mb-2 px-4">Operaciones</p>
+                    {topNavItems.map((item) => {
+                        const Icon = icons[item.icon];
+                        return (
+                            <SidebarMenuItem key={item.label}>
+                            <SidebarMenuButton
+                                asChild
+                                isActive={pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))}
+                                tooltip={item.label}
+                            >
+                                <Link href={item.href}>
+                                {Icon && <Icon />}
+                                <span>{item.label}</span>
+                                </Link>
+                            </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        );
+                    })}
+                </div>
+
+                <div className="px-2 py-2 group-data-[collapsible=icon]:hidden">
+                  <p className="text-[10px] font-black text-sidebar-foreground/30 uppercase tracking-[0.2em] mb-2 px-2">Gestión</p>
+                </div>
+                {sidebarVisibleItems.map((item) => {
                 const Icon = icons[item.icon];
                 return (
                     <SidebarMenuItem key={item.label}>
@@ -341,17 +368,17 @@ export default function DashboardLayout({ children }: PropsWithChildren) {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                     <div className="flex cursor-pointer items-center gap-3 rounded-md p-2 hover:bg-sidebar-accent border border-transparent hover:border-sidebar-border transition-all">
-                        <Avatar className="h-8 w-8 border border-sidebar-border">
+                        <Avatar className="h-6 w-6 border border-sidebar-border">
                         <AvatarImage src={userProfile?.profilePictureUrl} alt={userProfile?.firstName || "User"} />
-                        <AvatarFallback className="bg-primary/20 text-primary">{userProfile?.firstName?.[0] || user.email?.[0]}</AvatarFallback>
+                        <AvatarFallback className="bg-primary/20 text-primary text-[10px]">{userProfile?.firstName?.[0] || user.email?.[0]}</AvatarFallback>
                         </Avatar>
-                        <div className="overflow-hidden group-data-[collapsed=icon]:hidden">
-                        <p className="truncate text-sm font-bold text-sidebar-foreground">{userProfile?.firstName ? `${userProfile.firstName} ${userProfile.lastName}` : "Galo's User"}</p>
-                        <p className="truncate text-[10px] text-sidebar-foreground/50 uppercase tracking-tighter">{userProfile?.role || 'Empleado'}</p>
+                        <div className="overflow-hidden group-data-[collapsible=icon]:hidden">
+                        <p className="truncate text-xs font-bold text-sidebar-foreground">{userProfile?.firstName || "Galo's User"}</p>
+                        <p className="truncate text-[9px] text-sidebar-foreground/50 uppercase tracking-tighter">{userProfile?.role || 'Empleado'}</p>
                         </div>
                     </div>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent side="right" align="start" className='font-body w-56'>
+                    <DropdownMenuContent side="right" align="end" className='font-body w-56'>
                     <DropdownMenuLabel>Gestión de Usuario</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
@@ -365,30 +392,74 @@ export default function DashboardLayout({ children }: PropsWithChildren) {
             )}
             </SidebarFooter>
         </Sidebar>
-        <main className="flex-1 bg-muted/20">
-            <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-md px-4 lg:px-6 shadow-sm">
-                <SidebarTrigger />
-                <div className="w-full flex items-center justify-between">
-                  <div className="flex items-center gap-4">
+
+        <div className="flex-1 flex flex-col min-w-0 bg-background overflow-hidden h-screen">
+            {/* BARRA SUPERIOR (HEADER) */}
+            <header className="z-30 flex h-14 items-center gap-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 shadow-sm shrink-0">
+                <div className="flex items-center gap-3">
+                  <SidebarTrigger className="h-8 w-8 text-primary hover:bg-primary/5" />
+                  <div className="h-4 w-[1px] bg-border mx-1" />
+                </div>
+                
+                {/* MÓDULOS DE ALTA PRIORIDAD (Horizontal) - Hidden on mobile */}
+                <nav className="hidden md:flex items-center gap-1">
+                  {topNavItems.map((item) => {
+                    const Icon = icons[item.icon];
+                    const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+                    return (
+                      <Link 
+                        key={item.label} 
+                        href={item.href}
+                        className={cn(
+                          "flex items-center gap-2 px-3 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wide transition-all",
+                          isActive 
+                            ? "bg-primary text-primary-foreground shadow-sm" 
+                            : "text-muted-foreground hover:text-primary hover:bg-primary/5"
+                        )}
+                      >
+                        {Icon && <Icon className="h-3.5 w-3.5" />}
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </nav>
+
+                <div className="ml-auto flex items-center gap-4">
                     <BranchSelector />
                     <SelectedRegisterIndicator />
-                  </div>
-                  <div className="flex items-center gap-4">
                     {isDevelopment && (
-                        <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 gap-1.5 px-3 py-1 text-[10px] font-bold">
+                        <Badge variant="outline" className="hidden lg:flex bg-amber-100 text-amber-800 border-amber-300 gap-1.5 px-3 py-1 text-[10px] font-bold">
                         <ShieldAlert className="h-3.5 w-3.5" />
-                        DEVELOPMENT
+                        DEV
                         </Badge>
                     )}
-                  </div>
                 </div>
             </header>
-            <div className="p-4 lg:p-8">
-                {children}
-            </div>
-        </main>
+
+            {/* CONTENIDO PRINCIPAL */}
+            <main className="flex-1 overflow-y-auto bg-muted/20 custom-scrollbar">
+                <div className={cn("p-4 lg:p-8 mx-auto", pathname === '/dashboard/sales' ? "max-w-none w-full" : "max-w-7xl")}>
+                    {children}
+                </div>
+            </main>
+        </div>
         </SidebarProvider>
       </BranchProvider>
+      <style jsx global>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(0,0,0,0.05);
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(0,0,0,0.1);
+        }
+      `}</style>
     </CurrentUserContext.Provider>
   );
 }
@@ -406,19 +477,17 @@ function SelectedRegisterIndicator() {
     if (!activeRegisterId) return null;
 
     return (
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/5 border border-primary/20 rounded-lg text-[10px] font-bold uppercase tracking-wider text-primary shadow-sm">
-            <Monitor className="h-3.5 w-3.5" />
-            <span>{registerName || 'Cargando...'}</span>
-            <div className="h-3 w-[1px] bg-primary/20 mx-1" />
+        <div className="flex items-center gap-2 px-2.5 py-1 bg-primary/5 border border-primary/20 rounded-md text-[10px] font-bold uppercase tracking-wider text-primary shadow-sm">
+            <Monitor className="h-3 w-3" />
+            <span className="hidden sm:inline truncate max-w-[80px]">{registerName || 'Cargando...'}</span>
+            <div className="h-2 w-[1px] bg-primary/20 mx-0.5" />
             {activeSession ? (
-                <div className="flex items-center gap-1.5 text-green-600">
-                    <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" />
-                    ABIERTA
+                <div className="flex items-center gap-1 text-green-600">
+                    <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
+                    <span className="hidden xs:inline">POS</span>
                 </div>
             ) : (
-                <div className="flex items-center gap-1.5 text-destructive font-black">
-                    CERRADA
-                </div>
+                <span className="text-destructive font-black">X</span>
             )}
         </div>
     );

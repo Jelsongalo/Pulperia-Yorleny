@@ -17,10 +17,12 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { ArrowLeft, Loader2, AlertTriangle, Info } from 'lucide-react';
+import { ArrowLeft, Loader2, AlertTriangle, Info, MessageSquare, CheckCircle2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Textarea } from '@/components/ui/textarea';
+import { useBranch } from '../../../layout';
 
 // Schema for a single item in the return list
 const returnItemSchema = z.object({
@@ -36,6 +38,7 @@ const returnItemSchema = z.object({
 const returnSchema = z.object({
   items: z.array(returnItemSchema),
   totalRefundAmount: z.coerce.number().min(0, 'El monto a reembolsar no puede ser negativo.'),
+  justification: z.string().min(5, 'Debe proporcionar una justificación de al menos 5 caracteres.'),
 });
 
 
@@ -55,6 +58,7 @@ export default function NewReturnPage() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const { user, userProfile: currentUserProfile } = useCurrentUserProfile();
+    const { activeRegisterId } = useBranch();
 
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -69,8 +73,9 @@ export default function NewReturnPage() {
         defaultValues: {
             items: [],
             totalRefundAmount: 0,
+            justification: '',
         },
-        mode: 'onChange' // Validate on change to provide immediate feedback
+        mode: 'onChange'
     });
 
     const { fields, replace } = useFieldArray({
@@ -109,14 +114,12 @@ export default function NewReturnPage() {
         }, 0);
     }, [form, sale]);
 
-    const watchedRefundAmount = form.watch('totalRefundAmount');
     const pointsToDeduct = useMemo(() => {
         const valueOfItems = valueOfReturnedItems;
         if (!customer || !valueOfItems || valueOfItems <= 0 || !customer.accumulatedPoints || customer.accumulatedPoints <= 0) {
             return 0;
         }
         const calculatedDeduction = valueOfItems * 0.05;
-        // We can only deduct up to the points the customer actually has.
         return Math.min(customer.accumulatedPoints, calculatedDeduction);
     }, [valueOfReturnedItems, customer]);
     
@@ -130,45 +133,56 @@ export default function NewReturnPage() {
             const batch = writeBatch(firestore);
             const returnRef = doc(collection(firestore, 'return_records'));
             const now = new Date().toISOString();
+            const authorName = `${currentUserProfile.firstName} ${currentUserProfile.lastName}`;
             const auditInfo = {
                 updatedAt: now,
                 updatedBy: currentUserProfile.id,
-                updatedByName: `${currentUserProfile.firstName} ${currentUserProfile.lastName}`,
+                updatedByName: authorName,
             };
 
             const itemsToReturn = values.items.filter(item => Number(item.returnQuantity || 0) > 0);
 
-            const newReturn: Omit<ReturnRecord, 'id'> = {
+            const newReturn: ReturnRecord = {
+                id: returnRef.id,
                 branchId: sale.branchId,
                 originalSaleId: sale.id,
                 returnDate: now,
                 returnedById: user.uid,
-                returnedByName: `${currentUserProfile.firstName} ${currentUserProfile.lastName}`,
+                returnedByName: authorName,
                 returnedItems: itemsToReturn.map(item => ({
                     productItemId: item.productItemId,
+                    productName: item.productName,
                     quantity: Number(item.returnQuantity) || 0,
                     refundAmount: 0,
                 })),
                 totalRefundAmount: totalRefund,
                 pointsDeducted: pointsToDeduct,
+                justification: values.justification,
                 ...(sale.customerProfileId && { customerProfileId: sale.customerProfileId }),
             };
 
-            batch.set(returnRef, { ...newReturn, id: returnRef.id });
+            batch.set(returnRef, newReturn);
 
             if (totalRefund > 0) {
                 const cashFlowRef = doc(collection(firestore, 'cash_flow_records'));
-                batch.set(cashFlowRef, {
+                const cashFlowData: any = {
                     id: cashFlowRef.id,
                     branchId: sale.branchId,
                     recordDate: now,
                     type: 'Expense',
-                    description: `Devolución de venta #${sale.id.substring(0, 6)}`,
+                    description: `Devolución de venta #${sale.id.substring(0, 6)}: ${values.justification}`,
                     amount: totalRefund,
                     createdBy: user.uid,
-                    createdByName: `${currentUserProfile.firstName} ${currentUserProfile.lastName}`,
+                    createdByName: authorName,
                     saleId: sale.id,
-                } as Omit<CashFlowRecord, 'id'>);
+                    status: 'active'
+                };
+
+                if (activeRegisterId) {
+                    cashFlowData.cashRegisterId = activeRegisterId;
+                }
+
+                batch.set(cashFlowRef, cashFlowData);
             }
 
             for (const item of itemsToReturn) {
@@ -244,12 +258,7 @@ export default function NewReturnPage() {
             return;
         }
 
-        if (data.totalRefundAmount === 0) {
-            toast({
-                variant: 'destructive',
-                title: 'Monto de Reembolso Inválido',
-                description: 'El total a reembolsar no puede ser cero. Ingrese un monto mayor a cero.',
-            });
+        if (data.totalRefundAmount === 0 && !confirm('¿Está seguro de procesar una devolución con reembolso de L 0.00?')) {
             return;
         }
 
@@ -308,111 +317,163 @@ export default function NewReturnPage() {
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <div className="flex items-center justify-between">
-                    <div>
-                        <Button asChild variant="outline" size="sm"><Link href="/dashboard/finance"><ArrowLeft className="mr-2 h-4 w-4" />Volver a Finanzas</Link></Button>
+                    <div className="flex items-center gap-4">
+                        <Button asChild variant="outline" size="icon" type="button" onClick={() => router.back()}><ArrowLeft /></Button>
+                        <div>
+                            <h1 className="text-2xl font-bold font-headline">Nueva Devolución</h1>
+                            <p className="text-muted-foreground text-sm">Venta #{sale.id.substring(0,8)}</p>
+                        </div>
                     </div>
-                    <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Confirmar Devolución
+                    <Button type="submit" disabled={isSubmitting} className="h-12 px-8">
+                        {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                        Finalizar Devolución
                     </Button>
                 </div>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Procesar Devolución</CardTitle>
-                        <CardDescription>Venta #{sale.id.substring(0,8)}. Ingrese la cantidad de artículos a devolver.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Artículo</TableHead>
-                                    <TableHead>Precio Unit.</TableHead>
-                                    <TableHead>Cant. Comprada</TableHead>
-                                    <TableHead>Cant. Ya Devuelta</TableHead>
-                                    <TableHead className="w-[120px]">A Devolver</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {fields.map((item, index) => {
-                                    const maxReturnable = item.originalQuantity - item.alreadyReturned;
-                                    const isFullyReturned = maxReturnable === 0;
-                                    return (
-                                        <TableRow key={item.productItemId} className={isFullyReturned ? 'bg-muted/50 opacity-60' : ''}>
-                                            <TableCell className={isFullyReturned ? 'line-through' : ''}>{item.productName}</TableCell>
-                                            <TableCell>L {item.salePrice.toFixed(2)}</TableCell>
-                                            <TableCell>{item.originalQuantity}</TableCell>
-                                            <TableCell>{item.alreadyReturned}</TableCell>
-                                            <TableCell>
-                                                <Controller
-                                                    control={form.control}
-                                                    name={`items.${index}.returnQuantity`}
-                                                    render={({ field }) => (
-                                                        <Input
-                                                            type="number"
-                                                            min={0}
-                                                            max={maxReturnable}
-                                                            {...field}
-                                                            onChange={e => field.onChange(Math.max(0, Math.min(Number(e.target.value), maxReturnable)))}
-                                                            className="h-8 text-center"
-                                                            disabled={isFullyReturned}
-                                                        />
-                                                    )}
-                                                />
-                                            </TableCell>
+                <div className="grid gap-6 md:grid-cols-3">
+                    <div className="md:col-span-2 space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Selección de Artículos</CardTitle>
+                                <CardDescription>Indique la cantidad física de artículos que el cliente está entregando.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Artículo</TableHead>
+                                            <TableHead>Precio Unit.</TableHead>
+                                            <TableHead className="text-center">Vendido</TableHead>
+                                            <TableHead className="text-center">Devuelto</TableHead>
+                                            <TableHead className="w-[120px] text-center">A Devolver</TableHead>
                                         </TableRow>
-                                    );
-                                })}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {fields.map((item, index) => {
+                                            const maxReturnable = item.originalQuantity - item.alreadyReturned;
+                                            const isFullyReturned = maxReturnable === 0;
+                                            return (
+                                                <TableRow key={item.productItemId} className={isFullyReturned ? 'bg-muted/50 opacity-60' : ''}>
+                                                    <TableCell className={isFullyReturned ? 'line-through' : 'font-medium'}>{item.productName}</TableCell>
+                                                    <TableCell>L {item.salePrice.toFixed(2)}</TableCell>
+                                                    <TableCell className="text-center">{item.originalQuantity}</TableCell>
+                                                    <TableCell className="text-center">{item.alreadyReturned}</TableCell>
+                                                    <TableCell>
+                                                        <Controller
+                                                            control={form.control}
+                                                            name={`items.${index}.returnQuantity`}
+                                                            render={({ field }) => (
+                                                                <Input
+                                                                    type="number"
+                                                                    min={0}
+                                                                    max={maxReturnable}
+                                                                    {...field}
+                                                                    onChange={e => field.onChange(Math.max(0, Math.min(Number(e.target.value), maxReturnable)))}
+                                                                    className="h-9 text-center font-bold border-primary/20"
+                                                                    disabled={isFullyReturned}
+                                                                />
+                                                            )}
+                                                        />
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </CardContent>
+                        </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Resumen de Devolución</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <FormField
-                            control={form.control}
-                            name="totalRefundAmount"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="font-bold text-lg">Total a Reembolsar (L)</FormLabel>
-                                    <FormControl>
-                                        <Input
-                                            type="number"
-                                            placeholder="0.00"
-                                            step="0.01"
-                                            className="text-lg font-bold"
-                                            {...field}
-                                            value={field.value}
-                                            onChange={e => field.onChange(parseFloat(e.target.value))}
-                                        />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        {pointsToDeduct > 0 && (
-                            <Alert variant="default" className="text-amber-800 bg-amber-50 border-amber-200 [&>svg]:text-amber-600">
-                                <AlertTriangle className="h-4 w-4" />
-                                <AlertDescription>
-                                    Se deducirán **{pointsToDeduct.toFixed(2)} puntos** del perfil del cliente como parte de esta devolución.
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                         {(hadDiscount || wasCreditSale) && (
-                            <Alert variant="default" className="text-blue-800 bg-blue-50 border-blue-200 [&>svg]:text-blue-600">
-                                <Info className="h-4 w-4" />
-                                <AlertDescription>
-                                    El valor real de los artículos devueltos es de **L {valueOfReturnedItems.toFixed(2)}**. Use este valor como referencia para el reembolso y para ajustar cualquier deuda de crédito pendiente.
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                    </CardContent>
-                </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <MessageSquare className="h-5 w-5 text-primary" />
+                                    Justificación de la Devolución
+                                </CardTitle>
+                                <CardDescription>Explique por qué se está realizando este movimiento para auditoría futura.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <FormField
+                                    control={form.control}
+                                    name="justification"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl>
+                                                <Textarea 
+                                                    placeholder="Ej: El producto presentaba un defecto de fábrica, El cliente se equivocó de talla..." 
+                                                    className="min-h-[120px]"
+                                                    {...field} 
+                                                />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    <div className="md:col-span-1 space-y-6">
+                        <Card className="border-primary/20 bg-primary/5 sticky top-24">
+                            <CardHeader>
+                                <CardTitle>Resumen Financiero</CardTitle>
+                                <CardDescription>Cálculo del reembolso según precios de venta.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                                <div className="space-y-2">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">Valor de artículos:</span>
+                                        <span className="font-medium">L {valueOfReturnedItems.toFixed(2)}</span>
+                                    </div>
+                                    {pointsToDeduct > 0 && (
+                                        <div className="flex justify-between text-sm text-amber-700 font-medium">
+                                            <span>Puntos a deducir:</span>
+                                            <span>-{pointsToDeduct.toFixed(2)} pts</span>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                <Separator />
+
+                                <FormField
+                                    control={form.control}
+                                    name="totalRefundAmount"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className="font-bold uppercase text-[10px] tracking-widest text-muted-foreground">Monto Total a Reembolsar (L)</FormLabel>
+                                            <FormControl>
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-primary">L</span>
+                                                    <Input
+                                                        type="number"
+                                                        placeholder="0.00"
+                                                        step="0.01"
+                                                        className="pl-8 text-2xl h-14 font-black border-primary/30 bg-background"
+                                                        {...field}
+                                                        value={field.value}
+                                                        onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
+                                                    />
+                                                </div>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+
+                                <Alert variant="default" className="bg-background border-border">
+                                    <Info className="h-4 w-4" />
+                                    <AlertDescription className="text-[11px] leading-relaxed">
+                                        El monto se descontará de la terminal seleccionada actualmente en el Arqueo de Caja.
+                                    </AlertDescription>
+                                </Alert>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
             </form>
         </Form>
     );
+}
+
+function Separator() {
+    return <div className="h-[1px] w-full bg-border my-4" />;
 }

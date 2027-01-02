@@ -269,6 +269,7 @@ export type CalendarEvent = {
 
 export type ReturnedItem = {
   productItemId: string;
+  productName?: string;
   quantity: number;
   refundAmount: number;
 };
@@ -284,6 +285,7 @@ export type ReturnRecord = {
   returnedItems: ReturnedItem[];
   totalRefundAmount: number;
   pointsDeducted: number;
+  justification: string;
 };
 
 export type GeneralNote = {
